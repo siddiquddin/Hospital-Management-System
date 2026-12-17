@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArogyaCare HMS — MongoDB Data Model</title>
+<style>
+  :root {
+    --paper: #f6f8f7;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #cbd5d1;
+    --teal: #0f766e;
+    --teal-soft: #e3f5f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 36px 24px;
+    line-height: 1.45;
+  }
+  .frame { max-width: 1120px; margin: 0 auto; }
+  header { margin-bottom: 24px; }
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 4px;
+  }
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .subtitle { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .canvas {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  svg { width: 100%; height: auto; display: block; }
+  .hdr { font-size: 13px; font-weight: 700; fill: #ffffff; }
+  .hdr-dark { font-size: 13px; font-weight: 700; fill: #0f172a; }
+  .fld { font-size: 11.5px; font-family: ui-monospace, Menlo, monospace; fill: #1e293b; }
+  .idx { font-size: 11px; fill: #0f766e; font-weight: 700; }
+  .rel { font-size: 11px; font-weight: 700; fill: #475569; }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <header>
+      <p class="eyebrow">ArogyaCare HMS · MongoDB Schema Design</p>
+      <h1>Collections, Embedded Documents &amp; Index Relationships</h1>
+      <p class="subtitle">Focal entities (<code>users</code> and <code>visits</code>) anchor identity, atomic token/UHID counters, clinical queue stages, and patient-maintained records.</p>
+    </header>
+
+    <div class="canvas">
+      <svg viewBox="0 0 1080 620" role="img" aria-label="ArogyaCare HMS MongoDB ER Data Model">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+          </marker>
+        </defs>
+
+        <!-- 1. USERS (Focal) -->
+        <rect x="30" y="34" width="290" height="222" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
+        <path d="M 30 44 Q 30 34 40 34 L 310 34 Q 320 34 320 44 L 320 68 L 30 68 Z" fill="#0f766e" />
+        <text x="46" y="56" class="hdr">users (Focal · Auth &amp; Profiles)</text>
+        <text x="46" y="90" class="fld">_id: ObjectId (PK)</text>
+        <text x="46" y="109" class="fld">role: PATIENT | DOCTOR | NURSE | ADMIN</text>
+        <text x="46" y="128" class="fld">uhid?: string   staffId?: string</text>
+        <text x="46" y="147" class="fld">mobile?: string email?: string</text>
+        <text x="46" y="166" class="fld">fullName, age, gender, address</text>
+        <text x="46" y="185" class="fld">details: { occupation, mclDone, ... }</text>
+        <text x="46" y="204" class="fld">department, isHospitalStaff</text>
+        <text x="46" y="223" class="fld">passwordHash (scrypt) · gmailVerified</text>
+        <text x="46" y="244" class="idx">UNIQUE SPARSE: uhid, staffId, mobile, email</text>
+
+        <!-- 2. AUTH ATTEMPTS & COUNTERS -->
+        <rect x="30" y="294" width="290" height="122" rx="10" fill="#f6f8f7" stroke="#cbd5d1" stroke-width="1.5" />
+        <path d="M 30 304 Q 30 294 40 294 L 310 294 Q 320 294 320 304 L 320 326 L 30 326 Z" fill="#e2e8f0" />
+        <text x="46" y="315" class="hdr-dark">auth_attempts (Lockout Guard)</text>
+        <text x="46" y="348" class="fld">identifier: string (PK/Unique)</text>
+        <text x="46" y="367" class="fld">count: number (max 5)</text>
+        <text x="46" y="386" class="fld">lockedUntil: Date</text>
+        <text x="46" y="405" class="idx">TTL INDEX: expireAfterSeconds 900</text>
+
+        <rect x="30" y="444" width="290" height="122" rx="10" fill="#f6f8f7" stroke="#cbd5d1" stroke-width="1.5" />
+        <path d="M 30 454 Q 30 444 40 444 L 310 444 Q 320 444 320 454 L 320 476 L 30 476 Z" fill="#e2e8f0" />
+        <text x="46" y="465" class="hdr-dark">counters (Atomic Sequences)</text>
+        <text x="46" y="498" class="fld">_id: "uhid_2026" | "opd_token"</text>
+        <text x="46" y="517" class="fld">seq: number</text>
+        <text x="46" y="544" class="idx">ATOMIC: findOneAndUpdate({ $inc: { seq: 1 } })</text>
+
+        <!-- 3. VISITS (Focal) -->
+        <rect x="390" y="34" width="310" height="264" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
+        <path d="M 390 44 Q 390 34 400 34 L 690 34 Q 700 34 700 44 L 700 68 L 390 68 Z" fill="#0f766e" />
+        <text x="406" y="56" class="hdr">visits (Focal · OPD Queue &amp; Billing)</text>
+        <text x="406" y="90" class="fld">_id: ObjectId (PK)</text>
+        <text x="406" y="109" class="fld">token: number · uhid: string · patientName</text>
+        <text x="406" y="128" class="fld">doctorName, dept, slot</text>
+        <text x="406" y="147" class="fld">stage: VITALS | DOCTOR | CONSULT | DONE</text>
+        <text x="406" y="166" class="fld">emergency: boolean · fee: 0|50|150 · paid</text>
+        <text x="406" y="185" class="fld">vitals: { bp, pulse, temp, spo2, weight }</text>
+        <text x="406" y="204" class="fld">rx: { meds: string[], note, prescribedAt }</text>
+        <text x="406" y="223" class="fld">createdAt, doneAt</text>
+        <text x="406" y="250" class="idx">COMPOUND: (doctorName, slot, stage)</text>
+        <text x="406" y="269" class="idx">QUEUE: (stage, emergency:-1, token:1)</text>
+        <text x="406" y="288" class="idx">HISTORY: (uhid, stage, doneAt:-1)</text>
+
+        <!-- 4. PATIENT RECORDS -->
+        <rect x="390" y="344" width="310" height="148" rx="10" fill="#ffffff" stroke="#cbd5d1" stroke-width="1.5" />
+        <path d="M 390 354 Q 390 344 400 344 L 690 344 Q 700 344 700 354 L 700 376 L 390 376 Z" fill="#e3f5f0" />
+        <text x="406" y="365" class="hdr-dark">patient_records (Patient-Owned)</text>
+        <text x="406" y="398" class="fld">uhid: string (Unique FK -> users.uhid)</text>
+        <text x="406" y="417" class="fld">history: { vals, updatedAt, updatedBy }</text>
+        <text x="406" y="436" class="fld">exam: { vals, updatedAt, updatedBy }</text>
+        <text x="406" y="464" class="idx">RBAC: Patient R/W · Doctor &amp; Nurse R-only</text>
+
+        <!-- 5. DOCTOR ROSTER & MEDICINES -->
+        <rect x="768" y="34" width="282" height="134" rx="10" fill="#ffffff" stroke="#cbd5d1" stroke-width="1.5" />
+        <path d="M 768 44 Q 768 34 778 34 L 1040 34 Q 1050 34 1050 44 L 1050 66 L 768 66 Z" fill="#e3f5f0" />
+        <text x="784" y="55" class="hdr-dark">doctor_rosters</text>
+        <text x="784" y="88" class="fld">name, department, shift (M|E|ME)</text>
+        <text x="784" y="107" class="fld">slotCapacity: 8 · active: boolean</text>
+        <text x="784" y="134" class="idx">UNIQUE: (name, department)</text>
+
+        <!-- 6. LAB REPORTS -->
+        <rect x="768" y="192" width="282" height="130" rx="10" fill="#ffffff" stroke="#cbd5d1" stroke-width="1.5" />
+        <path d="M 768 202 Q 768 192 778 192 L 1040 192 Q 1050 192 1050 202 L 1050 224 L 768 224 Z" fill="#e3f5f0" />
+        <text x="784" y="213" class="hdr-dark">lab_reports</text>
+        <text x="784" y="246" class="fld">uhid, patientName, title</text>
+        <text x="784" y="265" class="fld">dateLabel, reviewed: boolean</text>
+        <text x="784" y="294" class="idx">INDEX: (uhid), (reviewed)</text>
+
+        <!-- 7. WARD DOSES & WARDS -->
+        <rect x="768" y="346" width="282" height="122" rx="10" fill="#ffffff" stroke="#cbd5d1" stroke-width="1.5" />
+        <path d="M 768 356 Q 768 346 778 346 L 1040 346 Q 1050 346 1050 356 L 1050 378 L 768 378 Z" fill="#e3f5f0" />
+        <text x="784" y="367" class="hdr-dark">ward_doses &amp; wards</text>
+        <text x="784" y="400" class="fld">doses: bedLabel, drug, time, given</text>
+        <text x="784" y="419" class="fld">wards: name, occupied, capacity</text>
+        <text x="784" y="446" class="idx">NURSE: markGiven · casualty counter</text>
+
+        <!-- 8. MEDICINES -->
+        <rect x="768" y="492" width="282" height="94" rx="10" fill="#ffffff" stroke="#cbd5d1" stroke-width="1.5" />
+        <path d="M 768 502 Q 768 492 778 492 L 1040 492 Q 1050 492 1050 502 L 1050 524 L 768 524 Z" fill="#e3f5f0" />
+        <text x="784" y="513" class="hdr-dark">medicines (Pharmacy Stock)</text>
+        <text x="784" y="546" class="fld">name (Unique), stockQty, lowThreshold</text>
+        <text x="784" y="568" class="idx">DOCTOR: Rx choices · ADMIN: low alert</text>
+
+        <!-- Relationships -->
+        <line x1="320" y1="125" x2="384" y2="125" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+        <text x="352" y="116" text-anchor="middle" class="rel">1:N uhid</text>
+
+        <path d="M 320 185 L 352 185 L 352 405 L 384 405" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+        <text x="354" y="394" text-anchor="middle" class="rel">1:1</text>
+
+        <path d="M 320 505 L 368 505 L 368 230 L 384 230" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+        <line x1="768" y1="100" x2="706" y2="100" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+        <text x="737" y="91" text-anchor="middle" class="rel">slots</text>
+
+        <path d="M 700 220 L 734 220 L 734 256 L 762 256" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

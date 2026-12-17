@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArogyaCare HMS — System Architecture</title>
+<style>
+  :root {
+    --paper: #f6f8f7;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #cbd5d1;
+    --teal: #0f766e;
+    --teal-soft: #e3f5f0;
+    --blue-soft: #f0f9ff;
+    --blue: #0369a1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 36px 24px;
+    line-height: 1.45;
+  }
+  .frame {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  header {
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 4px;
+  }
+  h1 {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .legend {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    align-items: center;
+  }
+  .swatch {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  .canvas {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .zone-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    fill: #475569;
+  }
+  .node-title {
+    font-size: 14px;
+    font-weight: 700;
+    fill: #0f172a;
+  }
+  .node-title-light {
+    font-size: 14px;
+    font-weight: 700;
+    fill: #ffffff;
+  }
+  .node-sub {
+    font-size: 11.5px;
+    fill: #475569;
+  }
+  .node-sub-light {
+    font-size: 11.5px;
+    fill: #ccfbf1;
+  }
+  .edge-label {
+    font-size: 11px;
+    font-weight: 600;
+    fill: #334155;
+  }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <header>
+      <div>
+        <p class="eyebrow">ArogyaCare HMS · Architecture Blueprint</p>
+        <h1>Separated Frontend, REST Backend &amp; MongoDB Connectivity</h1>
+        <p class="subtitle">Clean two-folder monorepo layout under <code>d:\Hospital\frontend</code> and <code>d:\Hospital\backend</code> backed by MongoDB 9.</p>
+      </div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#0f766e"></i>Focal Boundary</span>
+        <span><i class="swatch" style="background:#f6f8f7;border:1px solid #cbd5d1"></i>Application Layer</span>
+        <span><i class="swatch" style="background:#f0f9ff;border:1px solid #bae6fd"></i>Data Layer</span>
+      </div>
+    </header>
+
+    <div class="canvas">
+      <svg viewBox="0 0 1060 540" role="img" aria-label="ArogyaCare HMS System Architecture Diagram">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+          </marker>
+          <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e" />
+          </marker>
+        </defs>
+
+        <!-- Zone 1: Frontend Folder -->
+        <rect x="24" y="24" width="300" height="492" rx="12" fill="#f6f8f7" stroke="#cbd5d1" stroke-width="1.5" />
+        <text x="44" y="52" class="zone-title">frontend/ · Vite + React + TS</text>
+
+        <!-- Node 1: Role Portals -->
+        <rect x="44" y="76" width="260" height="110" rx="10" fill="#ffffff" stroke="#cbd5d1" stroke-width="1.5" />
+        <text x="62" y="104" class="node-title">Role-Based Views &amp; i18n</text>
+        <text x="62" y="126" class="node-sub">Patient · Doctor · Nurse · Admin</text>
+        <text x="62" y="146" class="node-sub">EN / HI / MR · Aa text sizing · A11y</text>
+        <text x="62" y="166" class="node-sub">Modals, Queue Stepper, Print Slip</text>
+
+        <!-- Node 2: Feature State & Context -->
+        <rect x="44" y="218" width="260" height="96" rx="10" fill="#ffffff" stroke="#cbd5d1" stroke-width="1.5" />
+        <text x="62" y="246" class="node-title">Context &amp; Feature Modules</text>
+        <text x="62" y="268" class="node-sub">AuthContext · ToastContext · I18n</text>
+        <text x="62" y="288" class="node-sub">Booking, Triage, Rx, Records, Admin</text>
+
+        <!-- Node 3: Typed API Client + Proxy -->
+        <rect x="44" y="346" width="260" height="92" rx="10" fill="#e3f5f0" stroke="#0f766e" stroke-width="1.5" />
+        <text x="62" y="374" class="node-title">Typed HTTP Client &amp; Proxy</text>
+        <text x="62" y="396" class="node-sub">fetch("/api/v1/*") + credentials</text>
+        <text x="62" y="416" class="node-sub">Vite Dev Proxy :5173 -> :4000</text>
+
+        <!-- Internal Frontend arrows -->
+        <line x1="174" y1="186" x2="174" y2="212" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+        <line x1="174" y1="314" x2="174" y2="340" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+        <!-- Zone 2: Backend Folder -->
+        <rect x="380" y="24" width="350" height="492" rx="12" fill="#f6f8f7" stroke="#cbd5d1" stroke-width="1.5" />
+        <text x="400" y="52" class="zone-title">backend/ · Express + TypeScript</text>
+
+        <!-- Focal Node 4: Security & API Gateway -->
+        <rect x="404" y="76" width="302" height="110" rx="10" fill="#0f766e" stroke="#0f766e" stroke-width="1.5" />
+        <text x="422" y="104" class="node-title-light">REST API v1 &amp; Security Edge</text>
+        <text x="422" y="126" class="node-sub-light">JWT HTTP-only Cookie · RBAC Guards</text>
+        <text x="422" y="146" class="node-sub-light">Zod DTO Validation · CORS · Helmet</text>
+        <text x="422" y="166" class="node-sub-light">/auth /bookings /visits /patients /admin</text>
+
+        <!-- Node 5: Service Layer -->
+        <rect x="404" y="218" width="302" height="122" rx="10" fill="#ffffff" stroke="#cbd5d1" stroke-width="1.5" />
+        <text x="422" y="246" class="node-title">Domain Services Layer</text>
+        <text x="422" y="268" class="node-sub">Auth: scrypt hash + 5-try 15m lockout</text>
+        <text x="422" y="288" class="node-sub">Booking: 8-seat cap + ₹0/₹50/₹150 fee</text>
+        <text x="422" y="308" class="node-sub">Queue: Vitals flags + Emergency priority</text>
+        <text x="422" y="328" class="node-sub">Clinical: 1 active consult + Rx stock</text>
+
+        <!-- Node 6: Repository + Mongoose ODM -->
+        <rect x="404" y="372" width="302" height="110" rx="10" fill="#ffffff" stroke="#cbd5d1" stroke-width="1.5" />
+        <text x="422" y="400" class="node-title">Repositories &amp; Mongoose ODM</text>
+        <text x="422" y="422" class="node-sub">Lean queries · Atomic $inc counters</text>
+        <text x="422" y="442" class="node-sub">Connection pool + /api/v1/health ping</text>
+        <text x="422" y="462" class="node-sub">Graceful SIGINT/SIGTERM close</text>
+
+        <!-- Internal Backend arrows -->
+        <line x1="555" y1="186" x2="555" y2="212" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+        <line x1="555" y1="340" x2="555" y2="366" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+        <!-- Cross-Boundary Arrow: Frontend -> Backend -->
+        <path d="M 304 392 L 348 392 L 348 131 L 398 131" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)" />
+        <rect x="315" y="246" width="68" height="34" rx="6" fill="#ffffff" stroke="#cbd5d1" />
+        <text x="349" y="261" text-anchor="middle" class="edge-label">HTTPS</text>
+        <text x="349" y="274" text-anchor="middle" class="edge-label">JSON/JWT</text>
+
+        <!-- Zone 3: MongoDB -->
+        <rect x="786" y="24" width="250" height="492" rx="12" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5" />
+        <text x="806" y="52" class="zone-title">MongoDB 9.0.2 · Persistence</text>
+
+        <!-- Focal Node 7: MongoDB Primary Instance -->
+        <rect x="806" y="106" width="210" height="122" rx="10" fill="#0f766e" stroke="#0f766e" stroke-width="1.5" />
+        <text x="824" y="136" class="node-title-light">arogyacare_hms</text>
+        <text x="824" y="158" class="node-sub-light">127.0.0.1:27017 (Dev)</text>
+        <text x="824" y="178" class="node-sub-light">arogyacare_hms_test (Vitest)</text>
+        <text x="824" y="198" class="node-sub-light">Unique + Compound Indexes</text>
+        <text x="824" y="218" class="node-sub-light">TTL Auth Lockout Index</text>
+
+        <!-- Node 8: Collections Summary -->
+        <rect x="806" y="264" width="210" height="218" rx="10" fill="#ffffff" stroke="#bae6fd" stroke-width="1.5" />
+        <text x="824" y="292" class="node-title">Core Collections</text>
+        <text x="824" y="316" class="node-sub">users · auth_attempts</text>
+        <text x="824" y="338" class="node-sub">counters (UHID &amp; OPD token)</text>
+        <text x="824" y="360" class="node-sub">doctor_rosters · visits</text>
+        <text x="824" y="382" class="node-sub">patient_records</text>
+        <text x="824" y="404" class="node-sub">lab_reports · ward_doses</text>
+        <text x="824" y="426" class="node-sub">wards · medicines</text>
+        <text x="824" y="454" class="node-sub">Idempotent Seed Script</text>
+
+        <!-- Cross-Boundary Arrow: Backend -> MongoDB -->
+        <path d="M 706 427 L 756 427 L 756 167 L 800 167" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)" />
+        <rect x="720" y="280" width="72" height="34" rx="6" fill="#ffffff" stroke="#bae6fd" />
+        <text x="756" y="295" text-anchor="middle" class="edge-label">Mongoose</text>
+        <text x="756" y="308" text-anchor="middle" class="edge-label">TCP Pool</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
